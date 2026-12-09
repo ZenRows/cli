@@ -201,7 +201,8 @@ export async function scrape(
   const body = raw.toString("utf8");
   // A binary body is only ever produced by a successful screenshot/PDF request.
   // Zenrows error responses are always a JSON envelope (text), so exclude those.
-  const wantedBinary = params.screenshot === true || params.response_type === "pdf";
+  // With `include`, the API wraps even a binary body in a JSON object (base64 content).
+  const wantedBinary = (params.screenshot === true || params.response_type === "pdf") && params.include === undefined;
   const isBinary = wantedBinary && !isZenrowsErrorEnvelope(body);
   const result: ScraperResult = {
     status: res.status,

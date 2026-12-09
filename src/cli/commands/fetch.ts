@@ -35,6 +35,7 @@ export const fetch_: Command = {
     "  --original-status      return the target's original HTTP status",
     "  --output <fmt>         html (default) | markdown | text | pdf",
     "  --screenshot           capture an above-the-fold screenshot",
+    "  --include credits      return {content, encoding, credits}: the page plus the credits billed, in one JSON body",
     "  --out <file>           write the response body to a file",
     "  --timeout <ms>         client-side timeout (default 200000; above the API's own 180s budget)",
     "  --retries <n>          retry 429/502/503/504 and failed connects up to n times (default 0)",
@@ -58,6 +59,7 @@ export const fetch_: Command = {
       "original-status": { type: "boolean" },
       output: { type: "string" },
       screenshot: { type: "boolean" },
+      include: { type: "string" },
       out: { type: "string" },
       timeout: { type: "string" },
       retries: { type: "string" },
@@ -102,6 +104,7 @@ export const fetch_: Command = {
       originalStatus: values["original-status"] === true,
       output: normalizeOutput(asString(values.output)),
       screenshot: values.screenshot === true,
+      include: normalizeInclude(values.include),
       timeoutMs: normalizeTimeout(values.timeout),
       retries: normalizeRetries(values.retries),
     };
@@ -124,7 +127,9 @@ export const fetch_: Command = {
         ? opts.screenshot
           ? "response.png"
           : "response.pdf"
-        : "response.txt";
+        : opts.include
+          ? "response.json"
+          : "response.txt";
 
       const runDir = writeRun(
         {
@@ -158,7 +163,7 @@ export const fetch_: Command = {
       if (runDir) log.dim(`  artifact: ${runDir}`);
 
       if (ctx.json || values.json) {
-        log.out(JSON.stringify({ ok: true, runId, mode, httpStatus: result.status, bytes, costUsd: result.costUsd, costCredits: result.costCredits, requestId: result.requestId, finalUrl: result.finalUrl }, null, 2));
+        log.out(JSON.stringify({ ok: true, runId, mode, httpStatus: result.status, bytes, costUsd: result.costUsd, costCredits: result.costCredits, ...(opts.include ? { bodyCredits: bodyCredits(result.body) } : {}), requestId: result.requestId, finalUrl: result.finalUrl }, null, 2));
       } else if (!values.out) {
         if (result.isBinary) {
           // Never dump raw binary to the terminal — it corrupts the session and
@@ -210,6 +215,42 @@ export function normalizeTimeout(v: unknown): number | undefined {
     });
   }
   return ms;
+}
+
+/** The values `--include` accepts. */
+const INCLUDE_VALUES: ReadonlySet<string> = new Set(["credits"]);
+
+/**
+ * `--include <list>`: a comma-separated list of keys to return next to the page. Only `credits`
+ * exists today. An unknown value is an error here, before a request is billed for a 400.
+ */
+export function normalizeInclude(v: unknown): string | undefined {
+  if (v === undefined) return undefined;
+  const values = typeof v === "string" ? v.split(",") : [];
+  if (values.length === 0 || values.some((x) => !INCLUDE_VALUES.has(x))) {
+    throw new ToolkitError({
+      code: "INVALID_USAGE",
+      message: `Invalid --include value '${String(v)}'.`,
+      likely_cause: "--include takes a comma-separated list; the only value today is credits.",
+      next_action: "Pass --include credits to get the page and the credits billed in one JSON body.",
+      suggested_commands: ["zenrows fetch <url> --include credits"],
+    });
+  }
+  return values.join(",");
+}
+
+/** `credits` from an include=credits body, or null when the body is not one (an error, for example). */
+export function bodyCredits(body: string): number | null {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const credits = (parsed as Record<string, unknown>).credits;
+      if (typeof credits === "number" && Number.isInteger(credits)) return credits;
+    }
+  } catch {
+    // not JSON: fall through
+  }
+  return null;
 }
 
 /** `--retries <n>`: a whole number, 0 or more. Like `--timeout`, a bad value is an error. */

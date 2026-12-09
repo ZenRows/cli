@@ -8,7 +8,7 @@
       "command": "zenrows fetch",
       "backend": "Fetch — GET https://api.zenrows.com/v1/",
       "requiresAuth": true,
-      "notes": "Supported params: mode=auto (Adaptive Stealth), js_render, premium_proxy, proxy_country, wait, wait_for, js_instructions, custom_headers, session_id, original_status, allowed_status_codes, block_resources, response_type, screenshot."
+      "notes": "Supported params: mode=auto (Adaptive Stealth), js_render, premium_proxy, proxy_country, wait, wait_for, js_instructions, custom_headers, session_id, original_status, allowed_status_codes, block_resources, response_type, screenshot, include (credits only: returns {content, encoding, credits} as one JSON body, with credits equal to X-Request-Credits; errors are not wrapped)."
     },
     "extract": {
       "key": "extract",
