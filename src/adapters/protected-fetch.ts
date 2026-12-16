@@ -46,6 +46,11 @@ export interface FetchOptions {
   outputs?: string;
   jsonResponse?: boolean;
   /**
+   * `include`: extra keys to return next to the page, in one JSON object. Only `credits` exists
+   * today: a 2xx response then comes back as {"content", "encoding", "credits"}.
+   */
+  include?: string;
+  /**
    * Client-side timeout in milliseconds. Not an API parameter — it never goes
    * into the query string. Unset means `http.ts`'s default, which is above the
    * gateway's own request budget on purpose.
@@ -131,6 +136,7 @@ export function buildParams(opts: FetchOptions, config: ToolkitConfig): ScraperP
   if (opts.outputs) params.outputs = opts.outputs;
   if (opts.jsonResponse) params.json_response = true;
   if (opts.screenshot) params.screenshot = true;
+  if (opts.include) params.include = opts.include;
   if (opts.output && RESPONSE_TYPE[opts.output]) params.response_type = RESPONSE_TYPE[opts.output];
 
   return params;
