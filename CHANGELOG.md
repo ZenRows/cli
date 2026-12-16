@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/ZenRows/cli/compare/v1.13.2...v1.14.0) (2026-12-16)
+
+
+### Features
+
+* **fetch:** add --include credits to get the credits billed in the response body ([aee5086](https://github.com/ZenRows/cli/commit/aee5086ef1aa0004b3ea9ef8f580700b585b485c))
+
 ## [1.13.2](https://github.com/ZenRows/cli/compare/v1.13.1...v1.13.2) (2026-11-23)
 
 
